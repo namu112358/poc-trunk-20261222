@@ -10,7 +10,7 @@
 | `.github/workflows/ci.yml` | テスト。必須チェックにするのは `CI Pass` のみ |
 | `.github/workflows/impacted-targets.yml` | Parallel モード用の影響範囲アップロード |
 
-Trunk の機能は下の変数を設定するまで無効で、未設定でも CI は普通に動きます。
+Flaky Tests と Dynamic CI は Secret `TRUNK_API_KEY` を登録すると動きます。変数は既定値を上書きしたいときだけ設定します。
 
 ## GitHub の設定値
 
@@ -19,10 +19,10 @@ Settings → Secrets and variables → Actions で設定します。
 | 種類 | 名前 | 用途 |
 | - | - | - |
 | Secret | `TRUNK_API_KEY` | Flaky Tests と Dynamic CI。権限は **Upload test results** と **Generate Dynamic CI plans** |
-| Variable | `TRUNK_ORG_SLUG` | Flaky Tests |
-| Variable | `TRUNK_TEST_COLLECTION_ID` | Flaky Tests |
-| Variable | `TRUNK_PARALLEL` | `true` で impacted targets を送信 |
-| Variable | `TRUNK_DYNAMIC_CI` | `true` で Dynamic CI を実行 |
+| Variable | `TRUNK_ORG_SLUG` | Flaky Tests (既定 `namu112358`) |
+| Variable | `TRUNK_TEST_COLLECTION_ID` | Flaky Tests (既定 `aAESiuP7`) |
+| Variable | `TRUNK_PARALLEL` | `false` で impacted targets の送信を止める |
+| Variable | `TRUNK_DYNAMIC_CI` | `false` で Dynamic CI を止める |
 | Variable | `FLAKE_RATE` | 不安定なテストの失敗率 (`0`〜`1`、既定 `0`) |
 | Variable | `CI_SLEEP_SECONDS` | CI を遅くしてキューを観察しやすくする秒数 (既定 `0`) |
 
@@ -44,7 +44,7 @@ Settings → Secrets and variables → Actions で設定します。
 | 基本動作 | PR を 1 つ作り `/trunk merge` | `trunk-merge/` の Draft PR でテストされ、自動でマージされる |
 | 意味的コンフリクトの検出 | PR A: `calcTotal` を `totalWithTax` に改名。PR B: `calcTotal` を使う新規ファイルとテストを追加。両方をキューに入れる | 単体では両方成功するが、後ろの PR は前の PR と合わせたテストで失敗し、`main` は壊れない |
 | Batching | Settings → Batching を ON にし、複数の PR を続けて投入 | 1 回の CI でまとめてテストされる。失敗する PR を混ぜると二分探索で特定される |
-| Parallel | `TRUNK_PARALLEL=true` にし、対象 PR で targets の送信が成功してから、キューを Parallel に切り替える。backend だけの PR と frontend だけの PR を投入 | 別レーンで並行してテストされる。`shared` を変える PR は両方を待つ |
+| Parallel | 対象 PR で targets の送信が成功してから、キューを Parallel に切り替える。backend だけの PR と frontend だけの PR を投入 | 別レーンで並行してテストされる。`shared` を変える PR は両方を待つ |
 | Anti-flake | `FLAKE_RATE=0.5`、Optimistic Merge Queue を ON、Pending Failure Depth を 1 以上にし、PR を 3 つ投入 | 前の PR が偶然失敗しても、後ろの PR が成功すればまとめてマージされる |
 | 優先度 | `/trunk merge --priority=urgent` | 先に並んだ PR より優先される |
 
@@ -52,7 +52,7 @@ Settings → Secrets and variables → Actions で設定します。
 
 ## 2. Flaky Tests
 
-1. Trunk で test collection を作り、`TRUNK_API_KEY`、`TRUNK_ORG_SLUG`、`TRUNK_TEST_COLLECTION_ID` を設定する
+1. Trunk で test collection を作り (作成済み: `aAESiuP7`)、`TRUNK_API_KEY` を登録する
 2. `FLAKE_RATE=0.3` にして、PR と `main` の CI を何度か実行する。失敗したジョブを同じコミットで再実行すると pass-on-retry として検出される
 3. Trunk で Quarantining を有効にすると、隔離されたテストが失敗しても `CI Pass` は成功する
 
@@ -61,7 +61,7 @@ Anti-flake を試すときは隔離を切っておかないと、失敗自体が
 ## 3. Dynamic CI
 
 1. Trunk の Dynamic CI ページから、**Trunk** と **Trunk CI** の両方の GitHub App を入れる
-2. `TRUNK_API_KEY` を設定し、`TRUNK_DYNAMIC_CI=true` にする
+2. `TRUNK_API_KEY` を登録する
 3. PR を作り、`Dynamic CI` ジョブのログで判定を見る。最初は Learning モードなので、ジョブは省略されない
 
 実際に省略する Enforced モードは、最初に使ってから 14 日間が無料で、その後は支払い方法の登録が必要です。
