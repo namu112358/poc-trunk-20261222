@@ -1,3 +1,3 @@
-import { calcTotal } from './price.js';
+import { totalWithTax } from './price.js';
 
-export const createInvoice = (customer, items) => ({ customer, total: calcTotal(items) });
+export const createInvoice = (customer, items) => ({ customer, total: totalWithTax(items) });
