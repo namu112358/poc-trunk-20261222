@@ -1,0 +1,37 @@
+name: Test package
+description: 1 パッケージのテストを実行し、設定済みなら結果を Trunk Flaky Tests に送る
+inputs:
+  package:
+    description: packages/ 配下のディレクトリ名
+    required: true
+  trunk-token:
+    description: Trunk API キー (未設定なら通常のテスト実行のみ)
+  trunk-org-slug:
+    description: Trunk の organization slug
+  trunk-collection-id:
+    description: Trunk の test collection ID
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: npm
+    - run: npm ci
+      shell: bash
+    - name: Run tests
+      if: inputs.trunk-token == '' || inputs.trunk-org-slug == '' || inputs.trunk-collection-id == ''
+      shell: bash
+      env:
+        PACKAGE: ${{ inputs.package }}
+      run: npm run "test:$PACKAGE"
+    # run: で包むと、隔離 (quarantine) 済みテストだけの失敗は成功扱いになる
+    - name: Run tests and upload to Trunk
+      if: inputs.trunk-token != '' && inputs.trunk-org-slug != '' && inputs.trunk-collection-id != ''
+      uses: trunk-io/analytics-uploader@v3
+      with:
+        run: npm run test:${{ inputs.package }}
+        junit-paths: junit.xml
+        org-slug: ${{ inputs.trunk-org-slug }}
+        test-collection-id: ${{ inputs.trunk-collection-id }}
+        token: ${{ inputs.trunk-token }}

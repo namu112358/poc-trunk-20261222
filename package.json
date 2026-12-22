@@ -1,0 +1,17 @@
+{
+  "name": "poc-trunk",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:backend": "vitest run --dir packages/backend",
+    "test:frontend": "vitest run --dir packages/frontend",
+    "test:shared": "vitest run --dir packages/shared"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

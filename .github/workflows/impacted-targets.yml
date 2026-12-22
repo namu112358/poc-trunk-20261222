@@ -1,0 +1,43 @@
+name: Impacted Targets
+
+# Parallel モード用。リポジトリ変数 TRUNK_PARALLEL=true で有効になる。
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write # trunk-io/login が OIDC で認証する (API キー不要)
+
+jobs:
+  upload:
+    name: Upload impacted targets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Trunk がキューのテスト用に作る Draft PR では不要。fork PR は OIDC を使えないので対象外。
+    if: >-
+      vars.TRUNK_PARALLEL == 'true' &&
+      !startsWith(github.head_ref, 'trunk-merge/') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Compute impacted targets
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git diff --name-only --no-renames "origin/$BASE_REF...HEAD" \
+            | scripts/impacted-targets.sh | tee targets.txt
+      - uses: trunk-io/login@v1
+      - name: Upload
+        shell: bash
+        run: |
+          if [ ! -s targets.txt ]; then
+            trunk mergequeue upload-impacted-targets --none
+          elif grep -qx ALL targets.txt; then
+            trunk mergequeue upload-impacted-targets --all
+          else
+            trunk mergequeue upload-impacted-targets --targets-file targets.txt
+          fi
