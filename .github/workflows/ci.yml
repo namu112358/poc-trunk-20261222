@@ -13,7 +13,7 @@ permissions:
   checks: read
 
 env:
-  FLAKE_RATE: ${{ vars.FLAKE_RATE }}
+  FLAKE_RATE: ${{ vars.FLAKE_RATE || '0.5' }}
   CI_SLEEP_SECONDS: ${{ vars.CI_SLEEP_SECONDS }}
 
 jobs:
