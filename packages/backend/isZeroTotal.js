@@ -1,1 +1,1 @@
-export const isFree = (total) => total === 0;
+export const isZeroTotal = (total) => total === 0;

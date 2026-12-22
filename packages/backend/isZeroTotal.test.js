@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { isFree } from './isFree.js';
+import { isZeroTotal } from './isZeroTotal.js';
 
-test('isFree が動く', () => {
-  expect(isFree(0)).toBe(true);
+test('isZeroTotal が動く', () => {
+  expect(isZeroTotal(0)).toBe(true);
 });
