@@ -1,6 +1,6 @@
 name: Impacted Targets
 
-# Parallel モード用。リポジトリ変数 TRUNK_PARALLEL=true で有効になる。
+# Parallel モード用。リポジトリ変数 TRUNK_PARALLEL=false で止められる。
 on:
   pull_request:
     branches: [main]
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 5
     # Trunk がキューのテスト用に作る Draft PR では不要。fork PR は OIDC を使えないので対象外。
     if: >-
-      vars.TRUNK_PARALLEL == 'true' &&
+      vars.TRUNK_PARALLEL != 'false' &&
       !startsWith(github.head_ref, 'trunk-merge/') &&
       github.event.pull_request.head.repo.full_name == github.repository
     steps:

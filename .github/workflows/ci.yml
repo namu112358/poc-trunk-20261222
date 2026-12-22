@@ -21,7 +21,7 @@ jobs:
     name: Dynamic CI
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    if: github.event_name == 'pull_request' && vars.TRUNK_DYNAMIC_CI == 'true'
+    if: github.event_name == 'pull_request' && vars.TRUNK_DYNAMIC_CI != 'false'
     outputs:
       test-backend: ${{ steps.dynamic-ci.outputs.test-backend }}
       test-frontend: ${{ steps.dynamic-ci.outputs.test-frontend }}
@@ -48,8 +48,8 @@ jobs:
         with:
           package: backend
           trunk-token: ${{ secrets.TRUNK_API_KEY }}
-          trunk-org-slug: ${{ vars.TRUNK_ORG_SLUG }}
-          trunk-collection-id: ${{ vars.TRUNK_TEST_COLLECTION_ID }}
+          trunk-org-slug: ${{ vars.TRUNK_ORG_SLUG || 'namu112358' }}
+          trunk-collection-id: ${{ vars.TRUNK_TEST_COLLECTION_ID || 'aAESiuP7' }}
 
   test-frontend:
     name: Test frontend
@@ -65,8 +65,8 @@ jobs:
         with:
           package: frontend
           trunk-token: ${{ secrets.TRUNK_API_KEY }}
-          trunk-org-slug: ${{ vars.TRUNK_ORG_SLUG }}
-          trunk-collection-id: ${{ vars.TRUNK_TEST_COLLECTION_ID }}
+          trunk-org-slug: ${{ vars.TRUNK_ORG_SLUG || 'namu112358' }}
+          trunk-collection-id: ${{ vars.TRUNK_TEST_COLLECTION_ID || 'aAESiuP7' }}
 
   test-shared:
     name: Test shared
@@ -82,8 +82,8 @@ jobs:
         with:
           package: shared
           trunk-token: ${{ secrets.TRUNK_API_KEY }}
-          trunk-org-slug: ${{ vars.TRUNK_ORG_SLUG }}
-          trunk-collection-id: ${{ vars.TRUNK_TEST_COLLECTION_ID }}
+          trunk-org-slug: ${{ vars.TRUNK_ORG_SLUG || 'namu112358' }}
+          trunk-collection-id: ${{ vars.TRUNK_TEST_COLLECTION_ID || 'aAESiuP7' }}
 
   # ブランチ保護の必須チェックはこの 1 つだけにする。
   # Dynamic CI が省略したジョブ (skipped) は成功とみなす。
