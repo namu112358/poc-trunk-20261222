@@ -9,9 +9,11 @@
     "test": "vitest run",
     "test:backend": "vitest run --dir packages/backend",
     "test:frontend": "vitest run --dir packages/frontend",
-    "test:shared": "vitest run --dir packages/shared"
+    "test:shared": "vitest run --dir packages/shared",
+    "test:gate": "vitest run --dir scripts"
   },
   "devDependencies": {
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   }
 }

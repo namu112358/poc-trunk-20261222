@@ -1,0 +1,58 @@
+name: Merge Gate
+
+# Mergify の条件式の代わり。PR の頭の commit にチェック「Merge Gate」を付け、Trunk の列に入れる・外す。
+# どのイベントでも main の方針とスクリプトだけを動かす。PR の中身は checkout しない (PR が自分の門を書き換えられないように)。
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled, assigned, unassigned, ready_for_review, converted_to_draft]
+  pull_request_review:
+    types: [submitted, dismissed]
+  workflow_run: # GitHub Actions の CI が終わったとき
+    workflows: [CI]
+    types: [completed]
+  check_run: # ほかの App のチェック (Actions のチェックでは起動しない)
+    types: [completed]
+  status:
+  push: # main が進むと commits-behind が変わる
+    branches: [main]
+  schedule: # 取りこぼしの保険
+    - cron: '23 * * * *'
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: read
+  checks: write
+
+concurrency:
+  group: merge-gate-${{ github.event.pull_request.number || github.event.workflow_run.head_sha || github.event.check_run.head_sha || github.event.sha || 'all' }}
+
+jobs:
+  evaluate:
+    name: Evaluate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - name: Evaluate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # 権限: Merge and cancel PRs / Set priority on PRs / Skip batching。無ければチェックを付けるだけ
+          TRUNK_API_KEY: ${{ secrets.TRUNK_QUEUE_API_KEY }}
+          ENFORCE: ${{ vars.MERGE_GATE_ENFORCE }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.event.check_run.head_sha || github.event.sha }}
+        run: |
+          args=(--publish)
+          if [ "$ENFORCE" = true ]; then args+=(--enforce); fi
+          if [ -n "$PR" ]; then args+=(--pr "$PR")
+          elif [ -n "$SHA" ]; then args+=(--sha "$SHA")
+          else args+=(--all); fi
+          node scripts/merge-gate/cli.mjs "${args[@]}"
