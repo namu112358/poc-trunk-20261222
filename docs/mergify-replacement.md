@@ -43,6 +43,16 @@ PR ──▶ Merge Gate (.github/merge-gate.yml を main から読む)
 
 マージ済みの PR は今の状態 (ラベル、レビュー) で判定した。`#commits-behind` はマージ後に再現できないので 0 とした。
 
+## 実機での投入と取り消し
+
+[#51](https://github.com/namu112358/poc-trunk-20261222/pull/51) を draft のまま使った (GitHub が draft のマージを断るので、`main` には入らない)。
+
+1. API で `priorityName: high`、`allowBatching: false` を付けて投入 → `notReady`。理由は `draft` と `awaitingCheck` (`CI Pass`)。必須チェックがそろうまで列に入れないことを確かめた
+2. 条件を満たしていないので、`cli.mjs --enforce` が取り消し → `cancelled`
+3. もう一度動かしても何もしない
+
+門を通った PR の自動投入からマージまでは、まだ通していない。
+
 ## Mergify と違うところ
 
 1. **`/trunk merge` を打つ人を絞れない。** `commands_restrictions` に当たるものが無く、書き込み権限のある人は誰でも投入できる。必須チェックの Merge Gate で止めるか、`areCommandsEnabled: false` にして API だけで投入する。「持ち主だけが版を出す」は、版の PR への持ち主の Approve に置き換えた。
@@ -51,6 +61,7 @@ PR ──▶ Merge Gate (.github/merge-gate.yml を main から読む)
 4. **「その場」方式が無い。** PR に main を取り込んでから PR 自身でテストする Mergify の設定 (非公開リポジトリ A) は、Trunk では Draft PR でのテストになる。取り込みの commit が積まれないので、レビューや分類のやり直しは減る。代わりに、`trunk-merge/` の PR でレビュー用の bot が動かないようにする。
 5. **`.trunk/trunk.yaml` に必須チェックを書かない。** Trunk はテスト中のブランチのものを読むので、PR が自分の門を変えられる。キューの設定 (API か Terraform) に書けば、そちらが優先される。
 6. **判定が遅れる。** Mergify は webhook で常に評価するが、Merge Gate は Actions の起動を待つ。取りこぼしは毎時の見直しで拾う。
+7. **門が外した PR は、条件が戻っても自動では入れ直さない。** API での取り消しも理由が `USER_REQUESTED` になり、人の取り消しと見分けられない。人の取り消しを打ち消さないよう、同じ commit は入れ直さない側に倒した。戻すには push するか `/trunk merge` を打つ。
 
 ## 本番と同じ形で動かす手順
 
