@@ -1,0 +1,54 @@
+# マージの門。Mergify の queue_rules の代わり。条件の書き方は Mergify と同じ。
+# 効くのは main の上のものだけ (.github/workflows/merge-gate.yml が main を読む)。
+# 列は上から順に見て、条件をすべて満たす最初のものを使う。
+#   auto: true      条件がそろったら自動で投入する (Mergify の auto_merge_conditions)
+#   priority        urgent | high | medium | low。urgent は試験中の PR を中断するので、Mergify の high に当たるのは high
+#   batch: false    まとめずに 1 件で試す (Mergify の batch_size: 1)
+target_branch: main
+
+queues:
+  # 版の PR は自動で入れない。持ち主の Approve が「配る」判断で、その後に人が /trunk merge する
+  - name: release
+    auto: false
+    conditions:
+      - base=main
+      - -draft
+      - head~=^release-please--
+      - head-repo-full-name=namu112358/poc-trunk-20261222
+      - approved-reviews-by=namu112358
+      - "#changes-requested-reviews-by=0"
+      - "#commits-behind=0"
+
+  - name: urgent
+    auto: true
+    priority: high
+    batch: false
+    conditions:
+      - base=main
+      - -draft
+      - -head~=^release-please--
+      - head-repo-full-name=namu112358/poc-trunk-20261222
+      - check-success=@github-actions/CI Pass
+      - "#changes-requested-reviews-by=0"
+      - -label=hold
+      # 番人のファイルを変える PR は、持ち主の Approve か、持ち主が付けるラベルが要る (持ち主は自分の PR を Approve できない)
+      - or:
+          - -files~=^\.github/
+          - approved-reviews-by=namu112358
+          - label=guard:approved
+      - label=urgent
+
+  - name: default
+    auto: true
+    conditions:
+      - base=main
+      - -draft
+      - -head~=^release-please--
+      - head-repo-full-name=namu112358/poc-trunk-20261222
+      - check-success=@github-actions/CI Pass
+      - "#changes-requested-reviews-by=0"
+      - -label=hold
+      - or:
+          - -files~=^\.github/
+          - approved-reviews-by=namu112358
+          - label=guard:approved
