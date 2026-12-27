@@ -1,6 +1,6 @@
 name: Merge Protections
 
-# main の .mergify.yml の merge_protections を PR に当て、結果をチェック「Merge Protections」に付ける。
+# main の .mergify.yml の merge_protections を PR に当て、結果を commit status「Merge Protections」に付ける。
 # これを ruleset の必須チェックにすると、Trunk は満たすまで列に入れない。
 # どのイベントでも main の設定だけを読み、PR の中身は checkout しない (PR が自分の決まりを変えられないように)。
 on:
@@ -18,8 +18,8 @@ on:
 permissions:
   contents: read
   pull-requests: read
-  statuses: read
-  checks: write
+  checks: read
+  statuses: write
 
 # 同じ commit の判定は 1 つずつ。並べて動かすと、先に読んだ古い答えが、後から新しい答えを上書きする
 concurrency:
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: namu112358/factory-orchestrator
-          ref: cdde82467c5e2c8e4d1125e8efaddc415f70fa70 # Factory の PR 1178
+          ref: 2a2a3cf12e0d920c9455d78c5e4e14c7393c1d73 # Factory の PR 1178
           persist-credentials: false
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
