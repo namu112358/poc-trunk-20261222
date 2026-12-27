@@ -1,0 +1,21 @@
+# マージの決まり。書き方は Mergify の merge_protections と同じ (https://docs.mergify.com/merge-protections/custom-rules/)。
+# 判定するのは Mergify でなく .github/workflows/merge-protections.yml。効くのは main にあるこのファイルだけ。
+merge_protections:
+  - name: main に入れる PR は CI を通す
+    if:
+      - base=main
+    success_conditions:
+      - check-success=@github-actions/CI Pass
+
+  - name: hold の付いた PR は入れない
+    if:
+      - base=main
+    success_conditions:
+      - -label=hold
+
+  - name: shared を変える PR は、影響を確かめたラベルを付ける
+    if:
+      - base=main
+      - files~=^packages/shared/
+    success_conditions:
+      - label=shared:checked

@@ -8,6 +8,7 @@
 | `packages/frontend` | カート表示。`shared` に依存 |
 | `packages/shared` | 共通処理。変更すると全体に影響する扱い |
 | `.github/workflows/ci.yml` | テスト。必須チェックにするのは `CI Pass` のみ |
+| `.mergify.yml`、`.github/workflows/merge-protections.yml` | マージの決まり (Mergify の `merge_protections` と同じ書き方) と、それを判定してチェック `Merge Protections` を付けるもの |
 | `.github/workflows/impacted-targets.yml` | Parallel モード用の影響範囲アップロード |
 
 Flaky Tests と Dynamic CI は Secret `TRUNK_API_KEY` を登録すると動きます。変数は既定値を上書きしたいときだけ設定します。

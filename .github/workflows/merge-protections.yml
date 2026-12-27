@@ -1,0 +1,57 @@
+name: Merge Protections
+
+# main の .mergify.yml の merge_protections を PR に当て、結果をチェック「Merge Protections」に付ける。
+# これを ruleset の必須チェックにすると、Trunk は満たすまで列に入れない。
+# どのイベントでも main の設定だけを読み、PR の中身は checkout しない (PR が自分の決まりを変えられないように)。
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled, assigned, unassigned, ready_for_review, converted_to_draft]
+  pull_request_review:
+    types: [submitted, dismissed]
+  workflow_run: # GitHub Actions の CI が終わったとき
+    workflows: [CI]
+    types: [completed]
+  check_run: # ほかの App のチェック (Actions のチェックでは起動しない)
+    types: [completed]
+  status:
+  push: # main が進むと、設定や commits-behind が変わる
+    branches: [main]
+  schedule: # 取りこぼしの保険
+    - cron: '41 * * * *'
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: read
+  checks: write
+
+# 同じ commit の判定は 1 つずつ。並べて動かすと、先に読んだ古い答えが、後から新しい答えを上書きする
+concurrency:
+  group: merge-protections-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.event.check_run.head_sha || github.event.sha || 'all' }}
+
+jobs:
+  evaluate:
+    name: Evaluate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: namu112358/factory-orchestrator
+          ref: cdde82467c5e2c8e4d1125e8efaddc415f70fa70 # Factory の PR 1178
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: pnpm install --prod --frozen-lockfile --ignore-scripts
+      - name: Evaluate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.event.check_run.head_sha || github.event.sha }}
+        run: |
+          if [ -n "$PR" ]; then target=(--pr "$PR")
+          elif [ -n "$SHA" ]; then target=(--sha "$SHA")
+          else target=(--all); fi
+          node --experimental-strip-types --no-warnings scripts/merge-protections.ts "${target[@]}" --publish
