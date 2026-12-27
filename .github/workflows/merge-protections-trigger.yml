@@ -1,0 +1,20 @@
+name: Merge Protections Trigger
+
+# ラベル・レビュー・向き先が変わったことを、merge-protections.yml に知らせるだけ (workflow_run で main の版が動く)。
+# 判定をここに置かないのは、pull_request で動くワークフローは PR が書き換えられるため。
+# pull_request_target は、公開リポジトリでは GitHub が既定で止めるようになったので使わない。
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled, ready_for_review, converted_to_draft]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions: {}
+
+jobs:
+  notify:
+    name: Notify
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: echo "merge-protections.yml が続けて動く"
