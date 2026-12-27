@@ -4,12 +4,8 @@ name: Merge Protections
 # これを ruleset の必須チェックにすると、Trunk は満たすまで列に入れない。
 # どのイベントでも main の設定だけを読み、PR の中身は checkout しない (PR が自分の決まりを変えられないように)。
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, edited, labeled, unlabeled, assigned, unassigned, ready_for_review, converted_to_draft]
-  pull_request_review:
-    types: [submitted, dismissed]
-  workflow_run: # GitHub Actions の CI が終わったとき
-    workflows: [CI]
+  workflow_run: # CI が終わったとき・ラベルやレビューが変わったとき (merge-protections-trigger.yml)
+    workflows: [CI, Merge Protections Trigger]
     types: [completed]
   check_run: # ほかの App のチェック (Actions のチェックでは起動しない)
     types: [completed]
@@ -27,7 +23,7 @@ permissions:
 
 # 同じ commit の判定は 1 つずつ。並べて動かすと、先に読んだ古い答えが、後から新しい答えを上書きする
 concurrency:
-  group: merge-protections-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.event.check_run.head_sha || github.event.sha || 'all' }}
+  group: merge-protections-${{ github.event.workflow_run.head_sha || github.event.check_run.head_sha || github.event.sha || 'all' }}
 
 jobs:
   evaluate:
@@ -48,10 +44,8 @@ jobs:
       - name: Evaluate
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.workflow_run.head_sha || github.event.check_run.head_sha || github.event.sha }}
         run: |
-          if [ -n "$PR" ]; then target=(--pr "$PR")
-          elif [ -n "$SHA" ]; then target=(--sha "$SHA")
+          if [ -n "$SHA" ]; then target=(--sha "$SHA")
           else target=(--all); fi
           node --experimental-strip-types --no-warnings scripts/merge-protections.ts "${target[@]}" --publish
