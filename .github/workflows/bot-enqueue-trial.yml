@@ -1,0 +1,16 @@
+# 試し: bot の書いた `/trunk merge` を Trunk が受けるかを見る。確かめたら消す
+name: Bot enqueue trial
+on:
+  pull_request:
+    types: [labeled]
+permissions:
+  pull-requests: write
+jobs:
+  comment:
+    if: github.event.label.name == 'bot-enqueue'
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" -f body="/trunk merge"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
